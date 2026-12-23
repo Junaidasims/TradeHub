@@ -1,5 +1,9 @@
 'use client';
 
+// transactions/page.jsx — Shows all payments the user has sent or received.
+// Tabs: All | Sent | Received.
+// Only shows "sell" purpose payments (not rental deposits).
+
 import { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import api from '@/lib/api';

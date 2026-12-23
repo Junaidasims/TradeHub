@@ -1,5 +1,9 @@
 "use client";
 
+// dashboard/page.jsx — The logged-in user's personal control panel.
+// 4 tabs: My Listings | My Rentals | My Trades | Reviews.
+// Each tab fetches its own data only when it becomes active (lazy loading).
+
 import { useEffect, useState, useRef } from 'react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';

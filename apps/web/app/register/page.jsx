@@ -1,5 +1,10 @@
 "use client";
 
+// register/page.jsx — The registration page.
+// Collects name, email, password, college.
+// Sends them to POST /api/auth/register.
+// On success: saves the token and redirects to /listings.
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';

@@ -1,8 +1,20 @@
 "use client";
 
+// Navbar.jsx — The top navigation bar shown on every page.
+// It handles:
+//   - Logo and navigation links
+//   - Search bar
+//   - Dark/light mode toggle
+//   - Login/logout buttons
+//   - Unread message and notification badges (updated in real-time)
+//   - Mobile hamburger menu
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LogIn, Search, Menu, User as UserIcon, Plus, LogOut, MessageSquare, Bell, X, Sun, Moon, Package } from "lucide-react";
+import {
+  LogIn, Search, Menu, User as UserIcon, Plus, LogOut,
+  MessageSquare, Bell, X, Sun, Moon, Package
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useRouter, usePathname } from "next/navigation";
@@ -13,51 +25,86 @@ export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
-  const [unreadMessages, setUnreadMessages] = useState(0);
-  const [unreadNotifs, setUnreadNotifs] = useState(0);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [scrolled, setScrolled] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+  // State variables
+  const [unreadMessages, setUnreadMessages] = useState(0);    // Red badge on Messages link
+  const [unreadNotifs, setUnreadNotifs] = useState(0);        // Red badge on bell icon
+  const [mobileOpen, setMobileOpen] = useState(false);        // Is hamburger menu open?
+  const [searchQuery, setSearchQuery] = useState('');          // Current text in the search box
+  const [scrolled, setScrolled] = useState(false);             // Has the user scrolled down?
+
+  // -------------------------------------------------------
+  // Add a scroll listener to change the navbar background
+  // when the user scrolls down (makes it more solid/opaque)
+  // -------------------------------------------------------
+  useEffect(function () {
+    function handleScroll() {
+      if (window.scrollY > 10) {
+        setScrolled(true);
+      } else {
+        setScrolled(false);
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    // Clean up listener when component unmounts
+    return function () {
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
-  useEffect(() => {
+  // -------------------------------------------------------
+  // Listen for real-time socket events to update badges
+  // 'unread_count_updated' — a new message arrived
+  // 'new_notification'     — a new notification arrived
+  // -------------------------------------------------------
+  useEffect(function () {
     const socket = getSocket();
     if (!socket) return;
 
-    const handleUnread = () => setUnreadMessages(prev => prev + 1);
-    const handleNotif = () => setUnreadNotifs(prev => prev + 1);
+    function handleUnreadMessage() {
+      setUnreadMessages(function (prev) { return prev + 1; });
+    }
 
-    socket.on('unread_count_updated', handleUnread);
-    socket.on('new_notification', handleNotif);
+    function handleNewNotification() {
+      setUnreadNotifs(function (prev) { return prev + 1; });
+    }
 
-    return () => {
-      socket.off('unread_count_updated', handleUnread);
-      socket.off('new_notification', handleNotif);
+    socket.on('unread_count_updated', handleUnreadMessage);
+    socket.on('new_notification', handleNewNotification);
+
+    return function () {
+      socket.off('unread_count_updated', handleUnreadMessage);
+      socket.off('new_notification', handleNewNotification);
     };
   }, [user]);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
+  // -------------------------------------------------------
+  // Handle the search form submission
+  // Navigates to /listings?search=<query>
+  // -------------------------------------------------------
+  function handleSearch(e) {
+    e.preventDefault(); // Prevent page reload
     if (searchQuery.trim()) {
-      router.push(`/listings?search=${encodeURIComponent(searchQuery.trim())}`);
+      router.push('/listings?search=' + encodeURIComponent(searchQuery.trim()));
       setSearchQuery('');
       setMobileOpen(false);
     }
-  };
+  }
 
+  // The nav links shown in the desktop menu
   const navLinks = [
-    { href: '/listings', label: 'Browse' },
-    { href: '/wishlist', label: 'Wishlist' },
-    { href: '/messages', label: 'Messages', badge: unreadMessages },
+    { href: '/listings',     label: 'Browse' },
+    { href: '/wishlist',     label: 'Wishlist' },
+    { href: '/messages',     label: 'Messages', badge: unreadMessages },
     { href: '/transactions', label: 'Transactions' },
   ];
 
-  const isActive = (href) => pathname === href || pathname?.startsWith(href + '/');
+  // Check if a given href matches the current page (to highlight active link)
+  function isActive(href) {
+    return pathname === href || pathname?.startsWith(href + '/');
+  }
 
   return (
     <header className={`sticky top-0 z-50 w-full transition-all duration-300 ${
@@ -77,37 +124,40 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop Nav Links */}
+        {/* Desktop nav links */}
         <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map(({ href, label, badge }) => (
-            <Link
-              key={href}
-              href={href}
-              className={`relative flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
-                isActive(href)
-                  ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
-              }`}
-            >
-              {label}
-              {badge > 0 && (
-                <span className="w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                  {badge > 9 ? '9+' : badge}
-                </span>
-              )}
-            </Link>
-          ))}
+          {navLinks.map(function ({ href, label, badge }) {
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`relative flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                  isActive(href)
+                    ? 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
+                }`}
+              >
+                {label}
+                {badge > 0 && (
+                  <span className="w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {badge > 9 ? '9+' : badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Right side */}
+        {/* Right side — search, theme toggle, user buttons */}
         <div className="flex items-center gap-2">
-          {/* Search */}
+
+          {/* Search bar */}
           <form onSubmit={handleSearch} className="hidden sm:flex items-center h-9 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/8 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-teal-500/40 focus-within:border-teal-500/40 transition-all">
             <input
               type="text"
               placeholder="Search items..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={function (e) { setSearchQuery(e.target.value); }}
               className="px-3 py-1.5 text-sm w-36 focus:w-48 transition-all duration-300 outline-none bg-transparent text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600"
             />
             <button type="submit" className="px-2.5 text-slate-400 hover:text-teal-500 transition-colors">
@@ -115,7 +165,7 @@ export default function Navbar() {
             </button>
           </form>
 
-          {/* Theme */}
+          {/* Dark / light mode toggle */}
           <button
             onClick={toggleTheme}
             className="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/8 bg-white dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-teal-500 dark:hover:text-teal-400 hover:border-teal-500/40 transition-all flex items-center justify-center"
@@ -124,9 +174,10 @@ export default function Navbar() {
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
 
+          {/* Show these buttons only when logged in */}
           {user ? (
             <>
-              {/* Post button */}
+              {/* Post an item button */}
               <Link
                 href="/create"
                 className="hidden sm:flex items-center gap-1.5 h-9 px-4 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 text-white text-sm font-semibold shadow-md shadow-teal-500/25 hover:shadow-teal-500/40 hover:-translate-y-px transition-all"
@@ -135,9 +186,12 @@ export default function Navbar() {
                 Post
               </Link>
 
-              {/* Notifications */}
+              {/* Notifications bell */}
               <button
-                onClick={() => { router.push('/notifications'); setUnreadNotifs(0); }}
+                onClick={function () {
+                  router.push('/notifications');
+                  setUnreadNotifs(0); // Clear the badge when user clicks
+                }}
                 className="relative w-9 h-9 rounded-xl border border-slate-200 dark:border-white/8 bg-white dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-teal-500 dark:hover:text-teal-400 hover:border-teal-500/40 transition-all flex items-center justify-center"
               >
                 <Bell size={16} />
@@ -148,7 +202,7 @@ export default function Navbar() {
                 )}
               </button>
 
-              {/* Avatar / Dashboard */}
+              {/* User avatar / Dashboard link */}
               <Link
                 href="/dashboard"
                 className="flex items-center gap-2 h-9 pl-1 pr-3 rounded-xl border border-slate-200 dark:border-white/8 bg-white dark:bg-white/5 hover:border-teal-500/40 hover:bg-teal-50 dark:hover:bg-teal-500/5 transition-all"
@@ -161,7 +215,7 @@ export default function Navbar() {
                 </span>
               </Link>
 
-              {/* Logout */}
+              {/* Logout button */}
               <button
                 onClick={logout}
                 className="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/8 bg-white dark:bg-white/5 text-slate-400 hover:text-red-500 hover:border-red-200 dark:hover:border-red-500/30 hover:bg-red-50 dark:hover:bg-red-500/5 transition-all flex items-center justify-center"
@@ -171,6 +225,7 @@ export default function Navbar() {
               </button>
             </>
           ) : (
+            /* Show Login button when not logged in */
             <Link
               href="/login"
               className="flex items-center gap-2 h-9 px-5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 text-white text-sm font-semibold shadow-md shadow-teal-500/25 hover:shadow-teal-500/40 hover:-translate-y-px transition-all"
@@ -180,45 +235,54 @@ export default function Navbar() {
             </Link>
           )}
 
-          {/* Mobile hamburger */}
+          {/* Mobile hamburger button */}
           <button
             className="md:hidden w-9 h-9 rounded-xl border border-slate-200 dark:border-white/8 bg-white dark:bg-white/5 text-slate-500 flex items-center justify-center"
-            onClick={() => setMobileOpen(!mobileOpen)}
+            onClick={function () { setMobileOpen(!mobileOpen); }}
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile dropdown menu */}
       {mobileOpen && (
         <div className="md:hidden border-t border-slate-200 dark:border-white/5 bg-white/95 dark:bg-[#0b0f1a]/95 backdrop-blur-xl p-4 space-y-1 absolute w-full shadow-2xl shadow-black/20">
+          {/* Mobile search */}
           <form onSubmit={handleSearch} className="flex items-center mb-3 bg-slate-100 dark:bg-white/5 rounded-xl overflow-hidden border border-slate-200 dark:border-white/8">
             <input
               type="text"
               placeholder="Search items..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={function (e) { setSearchQuery(e.target.value); }}
               className="flex-1 px-4 py-2.5 text-sm outline-none bg-transparent text-slate-700 dark:text-slate-200 placeholder:text-slate-400"
             />
-            <button type="submit" className="px-3 text-slate-400"><Search size={16} /></button>
+            <button type="submit" className="px-3 text-slate-400">
+              <Search size={16} />
+            </button>
           </form>
-          {navLinks.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 hover:text-teal-500 transition-colors"
-              onClick={() => setMobileOpen(false)}
-            >
-              {label}
-            </Link>
-          ))}
+
+          {/* Mobile nav links */}
+          {navLinks.map(function ({ href, label }) {
+            return (
+              <Link
+                key={href}
+                href={href}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 hover:text-teal-500 transition-colors"
+                onClick={function () { setMobileOpen(false); }}
+              >
+                {label}
+              </Link>
+            );
+          })}
+
+          {/* Extra links for logged-in users */}
           {user && (
             <>
-              <Link href="/create" className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5" onClick={() => setMobileOpen(false)}>
+              <Link href="/create" className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5" onClick={function () { setMobileOpen(false); }}>
                 <Plus size={16} /> Post Item
               </Link>
-              <Link href="/dashboard" className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5" onClick={() => setMobileOpen(false)}>
+              <Link href="/dashboard" className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5" onClick={function () { setMobileOpen(false); }}>
                 <UserIcon size={16} /> Dashboard
               </Link>
             </>

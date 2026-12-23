@@ -1,5 +1,9 @@
 "use client";
 
+// login/page.jsx — The login page.
+// Sends email + password to POST /api/auth/login.
+// On success: saves the token and redirects to /listings.
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';

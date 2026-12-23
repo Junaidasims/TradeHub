@@ -1,5 +1,9 @@
 "use client";
 
+// notifications/page.jsx — Shows all notifications for the logged-in user.
+// Notifications arrive in real-time via Socket.io even without refreshing.
+// Rental request notifications have inline Approve/Decline buttons.
+
 import { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';

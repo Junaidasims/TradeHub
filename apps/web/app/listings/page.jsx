@@ -1,5 +1,12 @@
 "use client";
 
+// listings/page.jsx — The main marketplace browse page.
+// Shows a grid of listings with a sidebar for filtering.
+// Filters: category, type (sell/rent/trade), condition, price range, sort order, search text.
+// Also listens for real-time listing status changes via Socket.io.
+//
+// Note: Wrapped in a Suspense boundary because useSearchParams() requires it in Next.js 14.
+
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
@@ -47,6 +54,8 @@ function ListingsContent() {
   const fetchListings = async () => {
     setLoading(true);
     try {
+      // Build query string from active filters
+      // e.g. "category=Electronics&sort=newest&search=laptop"
       const params = new URLSearchParams();
       Object.entries(filters).forEach(([k, v]) => { if (v) params.set(k, v); });
       const res = await api.get(`/listings?${params.toString()}`);

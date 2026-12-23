@@ -1,5 +1,9 @@
 "use client";
 
+// wishlist/page.jsx — The community wishlist (reverse marketplace).
+// Students post what they NEED. Others offer to help.
+// Tabs: Community Needs | My Requests.
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
